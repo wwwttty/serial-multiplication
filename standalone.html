@@ -1,0 +1,1908 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="可交互的8位串行乘法动画，支持任意0至255输入、二进制/十六进制、DRA与DRB实验模式。">
+<title>串行乘法动画 · 任意 8 位数</title>
+<style>:root {
+  color-scheme: light dark;
+  background-color: var(
+    --background,
+    var(--color-background-primary, light-dark(rgb(255 255 255), rgb(24 24 24)))
+  ) !important;
+
+  /* Agent-facing contract; keep in sync with SKILL.md. */
+  --background: var(
+    --color-background-primary,
+    light-dark(rgb(255 255 255), rgb(24 24 24))
+  );
+  --foreground: var(
+    --color-text-primary,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --card: color-mix(in oklab, var(--foreground) 5%, var(--background));
+  --card-foreground: var(
+    --color-text-primary,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --popover: var(
+    --color-background-secondary,
+    light-dark(rgb(255 255 255), rgb(45 45 45))
+  );
+  --popover-foreground: var(
+    --color-text-primary,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --primary: var(
+    --color-text-info,
+    light-dark(rgb(51 156 255), rgb(131 195 255))
+  );
+  --primary-foreground: var(
+    --color-text-inverse,
+    light-dark(rgb(255 255 255), rgb(13 13 13))
+  );
+  --secondary: var(
+    --color-background-secondary,
+    light-dark(rgb(255 255 255 / 96%), rgb(54 54 54 / 96%))
+  );
+  --secondary-foreground: var(
+    --color-text-primary,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --muted: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --muted-foreground: var(
+    --color-text-secondary,
+    light-dark(rgb(26 28 31 / 49.4%), rgb(255 255 255 / 49.8%))
+  );
+  --accent: var(
+    --color-background-info,
+    light-dark(rgb(229 242 255), rgb(13 39 63))
+  );
+  --accent-foreground: var(
+    --color-text-info,
+    light-dark(rgb(51 156 255), rgb(131 195 255))
+  );
+  --destructive: var(
+    --color-text-warning,
+    light-dark(rgb(226 85 7), rgb(255 133 73))
+  );
+  --border: var(
+    --color-border-secondary,
+    light-dark(rgb(26 28 31 / 8%), rgb(255 255 255 / 8.2%))
+  );
+  --input: var(
+    --color-border-primary,
+    light-dark(
+      rgb(26 28 31 / 11.8%),
+      color-mix(in oklab, rgb(0 0 0) 10%, transparent)
+    )
+  );
+  --ring: var(
+    --color-ring-primary,
+    light-dark(rgb(51 156 255), rgb(131 195 255 / 76%))
+  );
+  --font-size-base: var(--font-text-md-size, 16px);
+  --blue: light-dark(rgb(51 156 255), rgb(51 156 255));
+  --orange: light-dark(rgb(226 85 7), rgb(251 106 34));
+  --green: light-dark(rgb(0 162 64), rgb(64 201 119));
+  --red: light-dark(rgb(224 46 42), rgb(255 103 100));
+  --purple: light-dark(rgb(146 79 247), rgb(173 123 249));
+  --yellow: light-dark(rgb(255 195 0), rgb(255 210 64));
+  --viz-series-1: light-dark(rgb(51 156 255), rgb(131 195 255));
+  --viz-series-2: light-dark(rgb(243 136 59), rgb(245 154 86));
+  --viz-series-3: light-dark(rgb(93 201 119), rgb(116 213 139));
+  --viz-series-4: light-dark(rgb(235 119 177), rgb(240 143 192));
+  --viz-series-5: light-dark(rgb(155 121 236), rgb(170 145 239));
+  --viz-series-6: light-dark(rgb(58 185 177), rgb(90 203 194));
+
+  /* Internal implementation variables; not part of the agent contract. */
+  --font-sans:
+    -apple-system-body, ui-sans-serif, -apple-system, system-ui, "Segoe UI",
+    Helvetica, "Apple Color Emoji", Arial, sans-serif, "Segoe UI Emoji",
+    "Segoe UI Symbol";
+  --font-mono:
+    ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono",
+    monospace;
+  --font-size-normal: max(11px, var(--font-size-base));
+  --font-size-tooltip: calc(var(--font-size-base) - 1px);
+  --font-size-small: max(11px, calc(var(--font-size-base) - 2px));
+  --font-size-h1: calc(var(--font-size-normal) * 1.7142857143);
+  --font-size-h2: calc(var(--font-size-normal) * 1.4285714286);
+  --font-size-h3: calc(var(--font-size-normal) * 1.2857142857);
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --icon-size: 16px;
+  --line-height-normal: calc(var(--font-size-normal) * 1.5);
+  --line-height-tooltip: calc(var(--font-size-tooltip) * 1.4285714286);
+  --line-height-small: calc(var(--font-size-small) + 4px);
+  --corner-shape: round;
+  --radius: var(--border-radius-lg, 8px);
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
+  --radius-lg: var(--radius);
+  --radius-2xl: calc(var(--radius) * 2);
+  --radius-full: 9999px;
+  --shadow-sm: 0 1px 2px -1px rgb(0 0 0 / 8%);
+  --checkmark-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 17'%3E%3Cpath d='M12.8961 3.64101C13.1297 3.41418 13.4984 3.37523 13.7779 3.56581C14.0571 3.75635 14.1554 4.11331 14.0299 4.41347L13.9615 4.53847L7.71151 13.7045C7.59411 13.8767 7.4063 13.9877 7.19881 14.0072C6.99136 14.0267 6.78564 13.9533 6.63826 13.806L2.88826 10.056L2.79842 9.9457C2.6192 9.67407 2.64927 9.30496 2.88826 9.06581C3.12738 8.82669 3.49647 8.79676 3.76815 8.97597L3.8785 9.06581L7.03084 12.2182L12.8053 3.74941L12.8961 3.64101Z'/%3E%3C/svg%3E");
+
+  /* Legacy aliases; not part of the current agent contract. */
+  --viz-bg: transparent;
+  --viz-panel: var(--card);
+  --viz-border: var(--border);
+  --viz-text: var(--foreground);
+  --viz-muted: var(--muted-foreground);
+  --viz-accent: var(--primary);
+  --viz-accent-text: var(--primary-foreground);
+  --viz-accent-bg: var(--accent);
+  --viz-font-size: var(--font-size-base);
+  --viz-warning: var(--destructive);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Keep the floating Page header's clearance inside the scrolling document. */
+html[data-visualize-page-header] {
+  padding-block-start: var(--page-header-clearance);
+  scroll-padding-block-start: var(--page-header-clearance);
+}
+
+html[data-visualize-page-inline-inset] > body {
+  padding-inline: var(--page-content-inline-inset);
+}
+
+html > body {
+  /* Preserve MCP aliases for older inline renderers without creating :root cycles. */
+  --color-background-primary: var(
+    --background,
+    light-dark(rgb(255 255 255), rgb(24 24 24))
+  );
+  --color-text-primary: var(
+    --foreground,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --color-border-secondary: var(
+    --border,
+    light-dark(rgb(26 28 31 / 8%), rgb(255 255 255 / 8.2%))
+  );
+
+  margin: 0;
+  padding: var(--visualize-paint-gutter, 0px);
+  color: var(--foreground);
+  background: transparent !important;
+  font-family: var(--font-sans) !important;
+  -webkit-font-smoothing: antialiased;
+  font-size: var(--font-size-base);
+  line-height: calc(var(--font-size-base) * 1.625);
+  font-weight: var(--font-weight-normal);
+}
+
+.cursor-interaction {
+  cursor: var(--cursor-interaction, pointer);
+}
+
+a {
+  color: color-mix(in srgb, var(--viz-accent) 80%, var(--viz-text) 20%);
+  cursor: var(--cursor-interaction, pointer);
+  text-decoration: none;
+  text-underline-offset: 2px;
+  font-weight: inherit;
+}
+
+a:is(:hover, :focus-visible) {
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-decoration-thickness: 0.5px;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p {
+  margin-block: 0;
+}
+p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+li,
+.table {
+  font-family: var(--font-sans);
+}
+
+h1 {
+  font-size: calc(var(--font-size-base) * 1.5);
+  line-height: 1.3333333333;
+}
+
+h2 {
+  font-size: calc(var(--font-size-base) * 1.25);
+  line-height: 1.4;
+}
+h3 {
+  font-size: calc(var(--font-size-base) * 1.125);
+  line-height: 1.5555555556;
+}
+h4 {
+  font-size: var(--font-size-base);
+  line-height: 1.5;
+}
+h5,
+h6 {
+  font-size: var(--font-size-base);
+  line-height: calc(var(--font-size-base) * 1.625);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+b,
+strong,
+th {
+  font-weight: 600;
+}
+
+code:not(pre code) {
+  display: inline;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  corner-shape: var(--corner-shape);
+  background: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  word-break: break-word;
+}
+pre,
+pre code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.table {
+  width: 100%;
+  color: var(--foreground);
+  font: inherit;
+  text-align: start;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: calc(var(--font-size-base) * 0.875);
+  line-height: calc(var(--font-size-base) * 1.625);
+  font-family: var(--font-sans);
+}
+
+.table :is(th, td) {
+  padding-block: 10px;
+  padding-inline: 0 24px;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+  border-bottom-color: color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+.table :is(th, td):not(:last-child) {
+  padding-inline-end: calc(var(--font-size-base) * 1.5);
+}
+
+.table-responsive > .table :is(th, td) {
+  overflow-wrap: break-word;
+}
+
+.table :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+.table :is(caption, thead th) {
+  font-weight: 600;
+}
+
+.table thead :is(th, td) {
+  border-bottom-color: var(--border-strong, var(--input));
+  padding-block: calc(var(--font-size-base) / 2);
+  line-height: var(--font-size-base);
+}
+
+.table tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+.table tbody :is(th, td) {
+  padding-block: calc(var(--font-size-base) * 0.625);
+}
+
+.table.table-sm :is(th, td) {
+  padding-block: 8px;
+}
+
+.table.table-sm :is(th, td):not(:last-child) {
+  padding-inline-end: 16px;
+}
+
+.table :is(.text-end, [align="right"]) {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.table :is(.text-center, [align="center"]) {
+  text-align: center;
+}
+
+.table .text-nowrap {
+  white-space: nowrap;
+}
+
+#widget {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  background: transparent !important;
+}
+
+.card {
+  min-width: 0;
+  padding: 12px;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  border-radius: var(--radius-2xl);
+  corner-shape: var(--corner-shape);
+  color: var(--card-foreground);
+  background: var(--card);
+}
+
+.widget {
+  min-width: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-lg);
+  corner-shape: var(--corner-shape);
+  box-shadow: 0 0 0 0.5px var(--border-strong, var(--border));
+  color: var(--foreground);
+  background: var(--background);
+}
+
+#widget > :not(.card, .widget, .progress) {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+[data-codex-dashboard-annotation-hover],
+[data-codex-dashboard-annotation-hover] * {
+  cursor: var(--codex-dashboard-review-cursor, crosshair) !important;
+}
+
+@supports not (top: anchor(top)) {
+  [data-codex-dashboard-annotation-hover] {
+    outline: 2px dashed var(--blue) !important;
+    outline-offset: -2px;
+  }
+}
+
+[data-codex-dashboard-review-overlay]:popover-open,
+[data-codex-dashboard-note-marker] {
+  all: initial;
+}
+
+[data-dashboard-inspection="available"]:not(:focus-visible) {
+  outline: none;
+}
+
+[data-dashboard-inspection="current"],
+[data-codex-dashboard-review-overlay]:popover-open {
+  outline: 2px solid var(--blue);
+  outline-offset: min(
+    3px,
+    calc(var(--dashboard-gap, 16px) / 4),
+    calc(var(--visualize-paint-gutter, 5px) - 2px)
+  );
+}
+
+[data-codex-dashboard-review-overlay]:popover-open {
+  position: fixed;
+  position-anchor: auto;
+  left: anchor(left);
+  top: anchor(top);
+  width: anchor-size(width);
+  height: anchor-size(height);
+  position-visibility: anchors-visible;
+  pointer-events: none;
+  /* Annotation targets range from individual table cells to whole blocks. */
+  border-radius: min(var(--radius-2xl), 20%);
+  outline-style: dashed;
+}
+
+[data-codex-dashboard-note-marker] {
+  position: absolute;
+  left: 100%;
+  top: 0;
+  transform: translate(-50%, -50%);
+  width: 26px;
+  height: 26px;
+  border-radius: 50% 50% 50% 3px;
+  background: var(--color-background-info-solid, var(--blue));
+  box-shadow:
+    0 0 0 1px white,
+    0 4px 8px -2px rgb(0 0 0 / 16%);
+}
+
+[data-codex-dashboard-note-marker]:enabled {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+[data-codex-dashboard-note-marker]:enabled:is(:hover, :focus-visible) {
+  scale: 1.08;
+  transform-origin: bottom left;
+}
+
+[data-dashboard-direct-editing]
+  > :is(experimental-dash-block, dash-block)::part(header) {
+  touch-action: auto;
+  user-select: auto;
+}
+
+.tooltip {
+  position: fixed;
+  z-index: 50;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: min(
+    20rem,
+    var(--tooltip-available-width, calc(100vw - 10px)),
+    calc(100vw - 10px)
+  );
+  max-height: min(
+    var(--tooltip-available-height, calc(100vh - 10px)),
+    calc(100vh - 10px)
+  );
+  border: 1px solid var(--border);
+  corner-shape: var(--corner-shape);
+  overflow-wrap: break-word;
+  white-space: normal;
+  pointer-events: none;
+  user-select: none;
+  font-family: var(--font-sans);
+  padding: 5px 12px;
+  border-color: color-mix(
+    in oklab,
+    light-dark(var(--primary-foreground), var(--foreground)) 5%,
+    transparent
+  );
+  border-radius: var(--radius-2xl);
+  color: light-dark(var(--primary-foreground), var(--foreground));
+  background: light-dark(var(--foreground), var(--popover));
+  box-shadow: 0 8px 18px rgb(15 23 42 / 20%);
+  letter-spacing: -0.15px;
+  font-size: calc(var(--font-size-base) * 14 / 16);
+  font-size: round(nearest, calc(var(--font-size-base) * 14 / 16), 1px);
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+}
+
+.viz-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(180px, 24%), 1fr));
+  gap: 10px;
+}
+
+.viz-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.viz-stat-value {
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.25;
+}
+
+.viz-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+hr {
+  width: 100%;
+  height: 1px;
+  margin-block: 6px;
+  border: 0;
+  background: var(--border);
+}
+
+.nav {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 4px;
+}
+
+.progress {
+  display: flex;
+  height: 8px;
+  margin-block: calc((var(--line-height-normal, 1.5em) - 8px) / 2);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+}
+
+.progress-bar:only-child {
+  border-radius: var(--radius-full);
+}
+
+.progress-bar {
+  height: 100%;
+  flex-shrink: 0;
+  border: 0;
+  background: var(--viz-series-1);
+}
+
+.viz-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  color: color-mix(in srgb, var(--foreground) 40%, var(--muted-foreground));
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  font-family: var(--font-sans);
+  font-size: calc(var(--font-size-base) * 14 / 16);
+  font-size: round(nearest, calc(var(--font-size-base) * 14 / 16), 1px);
+  font-weight: var(--font-weight-normal);
+  line-height: 1;
+}
+
+small,
+.text-small {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.text-muted {
+  color: var(--muted-foreground);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.viz-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.viz-controls > .form-label {
+  display: grid;
+  min-width: min(100%, 260px);
+  flex: 1 1 280px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin-bottom: 0;
+}
+
+.viz-controls > .form-label > :is(.form-control, .form-range, .form-select) {
+  grid-column: 1 / -1;
+}
+
+.btn,
+.nav-link,
+.form-check-input,
+.form-control,
+.form-range,
+.form-select {
+  font: inherit;
+}
+
+/* Match inline alignment without overriding a containing flex or grid layout. */
+.btn,
+.nav-link,
+.form-control,
+.form-select,
+.form-range,
+.form-check {
+  vertical-align: middle;
+}
+
+.btn,
+.nav-link {
+  --btn-size: calc(12px + 2 * var(--control-spacing, 12px));
+  appearance: button;
+  display: inline-flex;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0 8px;
+  -webkit-app-region: no-drag;
+  border: 1px solid var(--input);
+  corner-shape: var(--corner-shape);
+  cursor: var(--cursor-interaction, pointer);
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-font-smoothing: inherit;
+  font-family: var(--font-sans);
+  height: fit-content;
+  min-height: var(--btn-size);
+  padding-inline: var(--control-spacing, 12px);
+  border-color: transparent;
+  border-radius: var(--radius-full);
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  font-size: calc(var(--font-size-base) * 14 / 16);
+  font-size: round(nearest, calc(var(--font-size-base) * 14 / 16), 1px);
+  font-weight: var(--font-weight-normal);
+  line-height: 18px;
+}
+
+.btn {
+  border-color: var(--border);
+  color: var(--secondary-foreground);
+  background: var(--secondary);
+}
+
+/* Codex Button size="compact"; appearance stays with the button variant. */
+.btn-sm {
+  --btn-size: 24px;
+  padding-inline: 8px;
+  font-size: calc(var(--font-size-base) * 12 / 16);
+  font-size: round(nearest, calc(var(--font-size-base) * 12 / 16), 1px);
+  line-height: 16px;
+}
+
+.btn:is(.btn-block, .viz-tile) {
+  inline-size: 100%;
+}
+
+.btn.viz-tile {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+a.btn {
+  cursor: var(--cursor-interaction, pointer);
+  text-decoration: none;
+}
+
+.btn:not(:disabled):hover {
+  background: light-dark(
+    color-mix(in srgb, var(--foreground) 5.5%, transparent),
+    color-mix(in srgb, var(--foreground) 8%, transparent)
+  );
+}
+
+.nav-link:not(:disabled):not([aria-disabled="true"]):hover {
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+
+.btn-primary {
+  border-color: var(--border);
+  color: var(--primary-foreground);
+  background: var(--foreground);
+  background-clip: border-box;
+}
+
+.btn-primary .text-muted {
+  color: color-mix(in srgb, var(--primary-foreground) 50%, transparent);
+}
+
+.btn-primary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--foreground) 80%, transparent);
+  background-clip: border-box;
+}
+
+.btn-ghost {
+  border-color: transparent;
+  color: var(--muted-foreground);
+  background: transparent;
+}
+
+.btn-ghost:not(:disabled):hover {
+  color: var(--muted-foreground);
+  background: light-dark(
+    color-mix(in srgb, var(--foreground) 5.5%, transparent),
+    color-mix(in srgb, var(--foreground) 8%, transparent)
+  );
+}
+
+.nav-pills .nav-link {
+  min-width: 0;
+  border-color: transparent;
+  color: var(--muted-foreground);
+  background: transparent;
+}
+
+.nav-justified .nav-link {
+  flex: 1 1 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.nav-pills .nav-link.active {
+  color: var(--foreground);
+  background: var(--muted);
+}
+
+/* Shared preview chrome; product styles stay inside each variant. */
+.viz-dotted-background {
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--foreground) 14%, transparent) 0.8px,
+    transparent 0.8px
+  );
+  background-position: center;
+  background-size: 16px 16px;
+}
+
+.viz-carousel {
+  position: relative;
+  min-width: 0;
+}
+
+.viz-carousel:has(> .viz-carousel-controls) {
+  min-height: calc(60px + var(--viz-carousel-picker-height, 0px));
+  padding-bottom: 60px;
+}
+
+.viz-carousel > [data-variant][hidden] {
+  display: none !important;
+}
+
+.viz-carousel > [data-variant] {
+  isolation: isolate;
+}
+
+.viz-carousel-controls {
+  --viz-carousel-hover: light-dark(
+    color-mix(in srgb, var(--foreground) 5.4%, transparent),
+    color-mix(in srgb, var(--foreground) 7.8%, transparent)
+  );
+  position: absolute;
+  z-index: 2;
+  bottom: 8px;
+  left: 50%;
+  display: flex;
+  width: max-content;
+  /* Leave room for the host's design-controls launcher at the trailing edge. */
+  max-width: calc(100% - 96px);
+  align-items: center;
+  gap: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  color: var(--foreground);
+  background: var(--background);
+  font-family: var(--font-sans);
+  /* Match the settings dropdown chrome independently of the content font size. */
+  font-size: 13px;
+  font-weight: var(--font-weight-normal);
+  line-height: 18px;
+  transform: translateX(-50%);
+  user-select: none;
+}
+
+/* Keep authored mockup button styles out of the shared carousel chrome. */
+.viz-carousel-controls button,
+.viz-carousel-picker > summary {
+  display: flex !important;
+  height: auto !important;
+  min-height: 30px;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px;
+  padding: 0 6px !important;
+  -webkit-app-region: no-drag;
+  border: 0 !important;
+  border-radius: 14px !important;
+  color: inherit !important;
+  background: transparent !important;
+  font: inherit !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.viz-carousel-controls > button,
+.viz-carousel-picker > summary {
+  position: relative;
+  isolation: isolate;
+}
+
+.viz-carousel-controls > button {
+  --icon-size: 16px;
+  width: 30px !important;
+  padding: 0 !important;
+}
+
+.viz-carousel-picker > summary {
+  padding-inline: 12px !important;
+}
+
+.viz-carousel-controls .viz-carousel-caret {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  margin: 0;
+  color: inherit;
+  transform: rotate(180deg);
+}
+
+.viz-carousel-controls > button > svg,
+.viz-carousel-controls .viz-carousel-caret,
+.viz-carousel-count {
+  opacity: 0.5;
+}
+
+.viz-carousel-controls > button::before,
+.viz-carousel-picker > summary::before {
+  position: absolute;
+  z-index: -1;
+  inset: 3px;
+  border-radius: 12px;
+  content: "";
+  pointer-events: none;
+}
+
+.viz-carousel-controls > button:hover::before,
+.viz-carousel-picker > summary:hover::before {
+  background: var(--viz-carousel-hover);
+}
+
+.viz-carousel-controls > button,
+.viz-carousel-controls [data-lucide],
+.viz-carousel-controls .lucide {
+  flex-shrink: 0;
+}
+
+.viz-carousel-picker {
+  min-width: 0;
+}
+
+.viz-carousel-picker > summary {
+  min-width: 0;
+  list-style: none;
+}
+
+.viz-carousel-picker > summary::-webkit-details-marker {
+  display: none;
+}
+
+.viz-carousel-count {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.viz-carousel-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.viz-carousel-options {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 4px);
+  left: 0;
+  display: flex;
+  max-height: 240px;
+  flex-direction: column;
+  gap: 2px;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--background);
+  box-shadow: 0 4px 12px light-dark(rgb(0 0 0 / 6%), rgb(0 0 0 / 25%));
+}
+
+.viz-carousel-options > button {
+  border-radius: max(0px, calc(var(--radius-lg) - 5px)) !important;
+  width: 100% !important;
+  min-height: 28px;
+  justify-content: flex-start !important;
+  padding: 4px 8px !important;
+  font-size: var(--font-size-small) !important;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.viz-carousel-options > [aria-current="true"],
+.viz-carousel-options > button:hover {
+  background: var(--viz-carousel-hover) !important;
+}
+
+.btn:disabled,
+.nav-link:disabled,
+.nav-link[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+[data-lucide] {
+  stroke-width: 1.6;
+}
+
+.form-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--foreground);
+}
+
+.form-control {
+  display: block;
+  width: 100%;
+  padding: 0 8px;
+  outline: none;
+  border: 1px solid var(--input);
+  corner-shape: var(--corner-shape);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  height: calc(12px + 2 * var(--control-spacing, 12px));
+  min-height: calc(12px + 2 * var(--control-spacing, 12px));
+  padding-inline: calc(4px + var(--control-spacing, 12px) / 2);
+  border-color: var(--input);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--popover) 96%, transparent);
+  font-size: calc(var(--font-size-base) * 14 / 16);
+  font-size: round(nearest, calc(var(--font-size-base) * 14 / 16), 1px);
+  font-weight: var(--font-weight-normal);
+  line-height: 1.4285714286;
+}
+.form-control:is(
+  [type="file"],
+  [type="date"],
+  [type="datetime-local"],
+  [type="month"],
+  [type="week"],
+  [type="color"]
+) {
+  height: calc(12px + 2 * var(--control-spacing, 12px));
+  min-height: calc(12px + 2 * var(--control-spacing, 12px));
+  line-height: 18px;
+}
+.form-control:is(
+  [type="date"],
+  [type="datetime-local"],
+  [type="month"],
+  [type="week"]
+) {
+  padding-inline: var(--control-spacing, 12px);
+}
+
+.form-control::placeholder {
+  color: var(--muted-foreground);
+}
+
+.form-control[type="file"] {
+  overflow: hidden;
+  cursor: var(--cursor-interaction, pointer);
+  padding: 0;
+}
+
+.form-control[type="file"]::file-selector-button {
+  padding: 0 8px;
+  border: 0;
+  border-right: 1px solid var(--input);
+  color: var(--secondary-foreground);
+  background: var(--secondary);
+  cursor: inherit;
+  font: inherit;
+  min-height: calc(10px + 2 * var(--control-spacing, 12px));
+  padding-inline: var(--control-spacing, 12px);
+  margin-inline-end: var(--control-spacing, 12px);
+}
+
+.form-control[type="file"]:not(:disabled):hover::file-selector-button {
+  background: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.form-control-color[type="color"] {
+  width: 40px;
+  height: calc(12px + 2 * var(--control-spacing, 12px));
+  padding: 3px;
+  cursor: var(--cursor-interaction, pointer);
+}
+
+.form-control-color[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.form-control-color[type="color"]::-webkit-color-swatch {
+  border: 0;
+  border-radius: calc(var(--radius-lg) - 4px);
+  corner-shape: var(--corner-shape);
+}
+
+textarea.form-control {
+  height: auto;
+  resize: vertical;
+  min-height: 96px;
+  padding: 8px 10px;
+}
+
+.form-control:focus-visible {
+  border-color: var(--ring);
+  box-shadow: none;
+}
+.form-control:disabled {
+  color: var(--muted-foreground);
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  opacity: 1;
+}
+.form-control[aria-invalid="true"] {
+  border-color: var(--red);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--red) 20%, transparent);
+}
+
+.form-control:disabled,
+.form-select:disabled {
+  cursor: not-allowed;
+}
+
+.form-select {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: fit-content;
+  min-height: calc(12px + 2 * var(--control-spacing, 12px));
+  margin: 0;
+  /* The secondary icon role is 14px at compact density and 16px at web density. */
+  --icon-size: calc(10px + var(--control-spacing, 12px) / 2);
+  /* Settings dropdowns retain a 12px inset and a 4px text-to-chevron gap. */
+  padding: 0 calc(16px + var(--icon-size)) 0 12px;
+  outline: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  corner-shape: var(--corner-shape);
+  color: var(--foreground);
+  background-color: var(--secondary);
+  background-image:
+    linear-gradient(
+      45deg,
+      transparent calc(50% - 0.6px),
+      var(--muted-foreground) calc(50% - 0.6px) calc(50% + 0.6px),
+      transparent calc(50% + 0.6px)
+    ),
+    linear-gradient(
+      135deg,
+      transparent calc(50% - 0.6px),
+      var(--muted-foreground) calc(50% - 0.6px) calc(50% + 0.6px),
+      transparent calc(50% + 0.6px)
+    );
+  background-position:
+    calc(100% - 12px - var(--icon-size) / 2) 50%,
+    calc(100% - 12px - var(--icon-size) * 0.18) 50%;
+  background-repeat: no-repeat;
+  background-size: calc(var(--icon-size) * 0.32) calc(var(--icon-size) * 0.32);
+  cursor: var(--cursor-interaction, default);
+  font-size: calc(var(--font-size-base) * 14 / 16);
+  font-size: round(nearest, calc(var(--font-size-base) * 14 / 16), 1px);
+  font-weight: var(--font-weight-normal);
+  line-height: 18px;
+}
+
+.form-select :is(option, optgroup) {
+  color: var(--popover-foreground);
+  background-color: var(--popover);
+}
+
+.form-select :is(option, optgroup):disabled {
+  color: var(--muted-foreground);
+}
+
+.form-select:not(:disabled):hover {
+  background-color: light-dark(
+    color-mix(in srgb, var(--foreground) 5.5%, transparent),
+    color-mix(in srgb, var(--foreground) 8%, transparent)
+  );
+}
+
+.form-select:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+.form-select:disabled {
+  opacity: 0.4;
+}
+
+.form-check {
+  display: flex;
+  min-height: calc(12px + 2 * var(--control-spacing, 12px));
+  align-items: center;
+  gap: 6px;
+}
+
+.form-check-input {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  margin: 0;
+  border: 1px solid var(--input);
+  color: var(--primary-foreground);
+  background-color: transparent;
+  cursor: var(--cursor-interaction, default);
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    box-shadow 150ms;
+}
+
+.form-check:not(.form-switch) .form-check-input[type="checkbox"] {
+  corner-shape: round;
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  width: calc(10px + var(--control-spacing, 12px) / 2);
+  height: calc(10px + var(--control-spacing, 12px) / 2);
+  border-color: var(--border-strong, var(--input));
+  border-radius: calc(var(--radius-sm) / 2);
+  background-color: transparent;
+  color: var(--foreground);
+}
+
+.form-check:not(.form-switch)
+  .form-check-input:not(:disabled):not(:checked):hover {
+  background-color: var(--card);
+}
+
+.form-check:not(.form-switch)
+  .form-check-input[type="checkbox"]:is(:checked, :indeterminate) {
+  border-color: var(--border-strong, var(--input));
+  background-color: color-mix(in srgb, var(--popover) 96%, transparent);
+}
+
+.form-check:not(.form-switch)
+  .form-check-input[type="checkbox"]:checked::before {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--primary-foreground);
+  content: "";
+  mask: var(--checkmark-image) center / 12px 12px no-repeat;
+  background-color: var(--foreground);
+}
+.form-check:not(.form-switch)
+  .form-check-input[type="checkbox"]:indeterminate::before {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 65%;
+  height: 6.65%;
+  margin: auto;
+  border-radius: var(--radius-full);
+  background: var(--foreground);
+  mask: none;
+  content: "";
+}
+
+.form-check-input[type="radio"] {
+  border-radius: var(--radius-full);
+  width: 16px;
+  height: 16px;
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--input);
+}
+
+.form-check-input[type="radio"]:checked {
+  border: 0;
+  background: radial-gradient(
+    circle,
+    var(--primary-foreground) 0 3px,
+    var(--foreground) 3px
+  );
+  box-shadow: none;
+}
+
+.form-check:not(.form-switch) .form-check-input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.form-check:not(.form-switch) .form-check-input[type="checkbox"]:focus-visible {
+  border-color: var(--ring);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+.form-check:not(.form-switch) .form-check-input:disabled {
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.form-check:not(.form-switch) .form-check-input:disabled + .form-check-label {
+  cursor: not-allowed;
+}
+.form-check:not(.form-switch) .form-check-input[type="radio"]:disabled,
+.form-check:not(.form-switch)
+  .form-check-input[type="radio"]:disabled
+  + .form-check-label {
+  opacity: 0.5;
+}
+
+.form-switch .form-check-input:disabled,
+.form-switch .form-check-input:disabled + .form-check-label {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.form-check-label {
+  color: var(--foreground);
+  cursor: var(--cursor-interaction, default);
+}
+
+.form-switch .form-check-input {
+  position: relative;
+  width: 32px;
+  height: 20px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  box-shadow: none;
+  transition: background-color 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.form-switch .form-check-input::before {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 1px solid light-dark(var(--primary-foreground), var(--foreground));
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-sm);
+  content: "";
+  transform: translate(2px, -50%);
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+  border-color: #fff;
+  background: #fff;
+}
+
+.form-switch .form-check-input:checked {
+  background: var(--blue);
+}
+
+.form-switch .form-check-input:checked::before {
+  transform: translate(14px, -50%);
+}
+
+.form-switch .form-check-input:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
+  outline: none;
+}
+
+.form-range {
+  appearance: none;
+  display: block;
+  width: 100%;
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  accent-color: var(--primary);
+  height: calc(12px + 2 * var(--control-spacing, 12px));
+  min-height: calc(12px + 2 * var(--control-spacing, 12px));
+  outline: none;
+  border-radius: var(--radius-full);
+  color: var(--foreground);
+  background: transparent;
+}
+
+.form-range::-webkit-slider-runnable-track {
+  background: var(--form-range-track, var(--border));
+  height: 2px;
+  border-radius: var(--radius-full);
+}
+
+.form-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  margin-top: -9px;
+  border-color: transparent;
+  background: currentColor;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Outline the native track and thumb, preserving the larger input hit area. */
+.form-range:focus-visible::-webkit-slider-runnable-track {
+  outline: 2px auto Highlight;
+  outline-color: -webkit-focus-ring-color;
+}
+
+.form-range::-moz-range-track {
+  background: var(--form-range-track, var(--border));
+  height: 2px;
+  border-radius: var(--radius-full);
+}
+
+.form-range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  border-color: transparent;
+  background: currentColor;
+  box-shadow: var(--shadow-sm);
+}
+
+.form-range:focus-visible::-moz-range-thumb {
+  outline: 2px solid Highlight;
+  outline-offset: 2px;
+}
+
+.form-range:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.btn:not(.btn-primary, .viz-tile):is(
+  [aria-pressed="true"],
+  [aria-selected="true"],
+  .is-selected
+) {
+  border-color: transparent;
+  color: var(--primary-foreground);
+  background: var(--blue);
+}
+
+.btn.viz-tile:is([aria-pressed="true"], [aria-selected="true"], .is-selected) {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.btn:focus-visible,
+.nav-link:focus-visible {
+  outline-offset: 2px;
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+.viz-carousel-controls :is(button, summary):focus-visible {
+  outline: 2px solid var(--ring) !important;
+  outline-offset: 2px !important;
+}
+
+/* Web recipes are the default, including on renderers without inline style queries. */
+@supports (border-radius: if(style(--corner-shape: round): 1px; else: 2px)) {
+  /* Match the host's proportional text-sm scale at every text preference. */
+  .tooltip,
+  .viz-badge,
+  .btn,
+  .nav-link,
+  .form-control,
+  .form-select {
+    font-size: if(
+      style(--corner-shape: round): round(
+          nearest,
+          calc(var(--font-size-base) * 14 / 16),
+          1px
+        );
+        else: round(nearest, calc(var(--font-size-base) * 13 / 14), 1px)
+    );
+  }
+
+  .btn-sm {
+    font-size: if(
+      style(--corner-shape: round): round(
+          nearest,
+          calc(var(--font-size-base) * 12 / 16),
+          1px
+        );
+        else: round(nearest, calc(var(--font-size-base) * 12 / 14), 1px)
+    );
+  }
+
+  .btn,
+  .nav-link,
+  .form-select {
+    border-radius: if(
+      style(--corner-shape: round): var(--radius-full); else: var(--radius-lg)
+    );
+  }
+
+  .form-check:not(.form-switch) .form-check-input[type="checkbox"] {
+    border-radius: if(
+      style(--corner-shape: round): calc(var(--radius-sm) / 2);
+        else: calc(var(--radius-lg) * 0.4)
+    );
+  }
+
+  .tooltip {
+    font-weight: if(
+      style(--corner-shape: round): 600; else: var(--font-weight-normal)
+    );
+  }
+}
+
+@media (pointer: coarse) {
+  .viz-carousel:has(> .viz-carousel-controls) {
+    min-height: calc(76px + var(--viz-carousel-picker-height, 0px));
+    padding-bottom: 76px;
+  }
+
+  .btn,
+  .nav-link,
+  .viz-carousel-controls button,
+  .viz-carousel-picker > summary,
+  .form-control,
+  .form-select {
+    --btn-size: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* Keep small-screen WebKit from zooming when a text field receives focus. */
+  .form-control,
+  .form-select {
+    font-size: max(16px, calc(var(--font-size-base) * 14 / 16));
+    font-size: max(
+      16px,
+      round(nearest, calc(var(--font-size-base) * 14 / 16), 1px)
+    );
+  }
+  .form-control:is(
+    [type="file"],
+    [type="date"],
+    [type="datetime-local"],
+    [type="month"],
+    [type="week"],
+    [type="time"],
+    [type="color"]
+  ) {
+    height: 44px;
+    min-height: 44px;
+    font-size: max(16px, calc(var(--font-size-base) * 14 / 16));
+    font-size: max(
+      16px,
+      round(nearest, calc(var(--font-size-base) * 14 / 16), 1px)
+    );
+  }
+
+  .form-control[type="file"]::file-selector-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .form-control-color[type="color"] {
+    width: 44px;
+    height: 44px;
+  }
+
+  .form-control:is(
+    [type="date"],
+    [type="datetime-local"],
+    [type="month"],
+    [type="time"],
+    [type="week"]
+  ) {
+    min-width: 0;
+    max-width: 100%;
+    padding-block: 8px;
+  }
+
+  .form-check {
+    min-height: 44px;
+    padding-inline: 15px;
+  }
+
+  .form-check-input {
+    position: relative;
+  }
+
+  .form-check-input::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    content: "";
+    transform: translate(-50%, -50%);
+  }
+
+  .form-check-label {
+    display: inline-flex;
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+  }
+
+  .form-range {
+    height: 44px;
+    touch-action: pan-y;
+  }
+}
+
+svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+#widget > svg {
+  width: 100%;
+}
+
+/* Model-authored chart rules can otherwise stretch icons after these styles load. */
+svg.lucide {
+  display: block;
+  width: var(--icon-size) !important;
+  height: var(--icon-size) !important;
+  flex: none;
+  margin: 0 !important;
+  stroke-width: 1.6;
+}
+
+.text-warning,
+.text-destructive {
+  color: var(--destructive);
+}
+
+html:where([data-visualize-live]) > body {
+  line-height: var(--font-line-height-base);
+}
+
+:where(html[data-visualize-live]) table,
+:where(html[data-visualize-live]) .table {
+  font: inherit;
+}
+
+:where(html[data-visualize-live]) small,
+:where(html[data-visualize-live]) .text-small {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+:where(html[data-visualize-live]) .table thead :is(th, td) {
+  line-height: inherit;
+}
+
+
+#serial-mul-lab{color:var(--foreground);--sm-gap:calc(var(--font-size-base)*.8);display:flex;flex-direction:column;gap:var(--sm-gap)}
+#serial-mul-lab .sm-title{display:flex;flex-wrap:wrap;align-items:baseline;gap:calc(var(--font-size-base)*.5);padding-right:90px}
+#serial-mul-lab #sm-input-form{display:flex;flex-direction:column;gap:calc(var(--font-size-base)*.5)}
+#serial-mul-lab .sm-stagebar{display:flex;gap:var(--sm-gap);align-items:center;flex-wrap:wrap}
+#serial-mul-lab .sm-fixed{display:flex;gap:var(--sm-gap);flex-wrap:wrap;font-family:var(--font-mono,ui-monospace,monospace)}
+#serial-mul-lab #sm-left{margin-left:auto}
+#serial-mul-lab .sm-steps{display:flex;list-style:none;margin:0;padding:0;gap:calc(var(--font-size-base)*.5);flex-wrap:wrap}
+#serial-mul-lab .sm-steps li{padding:calc(var(--font-size-base)*.4) calc(var(--font-size-base)*.65);background:var(--muted);color:var(--foreground)}
+#serial-mul-lab .sm-steps li.active{background:var(--primary);color:var(--primary-foreground)}
+#serial-mul-lab .sm-scene{position:relative;display:flex;flex-direction:column;gap:var(--sm-gap);padding:calc(var(--font-size-base)*1.4) 0}
+#serial-mul-lab .sm-chain{display:grid;grid-template-columns:52px minmax(0,1fr) 72px minmax(0,1fr);gap:calc(var(--font-size-base)*.55);align-items:start}
+#serial-mul-lab .sm-reg{min-width:0;--bank-color:var(--viz-series-1)}
+#serial-mul-lab .sm-q{--bank-color:var(--viz-series-2)}
+#serial-mul-lab .sm-carry{--bank-color:var(--viz-series-5)}
+#serial-mul-lab .sm-reghead{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap;min-height:calc(var(--font-size-base)*2.8);align-content:start}
+#serial-mul-lab .sm-reghead>span:first-child{font-weight:500}
+#serial-mul-lab .sm-bits{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
+#serial-mul-lab .sm-carry .sm-bits{grid-template-columns:1fr}
+#serial-mul-lab .sm-bit{height:calc(var(--font-size-base)*2.6);display:flex;justify-content:center;align-items:center;font-family:var(--font-mono,ui-monospace,monospace);background:color-mix(in srgb,var(--bank-color) 12%,var(--background));color:var(--foreground);border-bottom:2px solid color-mix(in srgb,var(--foreground) 18%,transparent)}
+#serial-mul-lab .sm-bit.focus{background:color-mix(in srgb,var(--bank-color) 33%,var(--background));border-bottom-color:var(--bank-color)}
+#serial-mul-lab .sm-bitlabels{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;text-align:center;color:var(--muted-foreground)}
+#serial-mul-lab .sm-caption{text-align:center}
+#serial-mul-lab .sm-bridge{display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:calc(var(--font-size-base)*2.8);text-align:center}
+#serial-mul-lab .sm-bridge>span:first-child{color:var(--muted-foreground)}
+#serial-mul-lab .sm-legend{display:flex;gap:var(--sm-gap);flex-wrap:wrap;align-items:center}
+#serial-mul-lab .sm-legend>span{display:flex;gap:6px;align-items:center}
+#serial-mul-lab .sm-swatch{display:inline-block;width:10px;height:10px;background:var(--viz-series-1)}
+#serial-mul-lab .sm-orange{background:var(--viz-series-2)}
+#serial-mul-lab .sm-calc{display:flex;gap:var(--sm-gap);align-items:center;flex-wrap:wrap;min-height:calc(var(--font-size-base)*3.5);padding-top:calc(var(--font-size-base)*.5);border-top:1px solid var(--border)}
+#serial-mul-lab code{font-family:var(--font-mono,ui-monospace,monospace);overflow-wrap:anywhere}
+#serial-mul-lab .sm-clockline{display:flex;gap:calc(var(--font-size-base)*.5);align-items:center;flex-wrap:wrap;margin-bottom:var(--sm-gap)}
+#serial-mul-lab .sm-clockline .pulse{background:var(--primary);color:var(--primary-foreground)}
+#serial-mul-lab .sm-scratch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sm-gap)}
+#serial-mul-lab .sm-scratch>div{display:flex;flex-direction:column;gap:calc(var(--font-size-base)*.4)}
+#serial-mul-lab .sm-detail{min-height:calc(var(--font-size-base)*3);font-weight:500}
+#serial-mul-lab .sm-timeline-label{display:flex;justify-content:space-between;align-items:baseline}
+#serial-mul-lab .sm-final{display:flex;flex-direction:column;gap:calc(var(--font-size-base)*.5);font-weight:500}
+#serial-mul-lab #sm-table{border-top:1px solid var(--border);padding-top:var(--sm-gap)}
+#serial-mul-lab #sm-table summary{font-weight:500}
+#serial-mul-lab #sm-table td:not(:first-child){font-family:var(--font-mono,ui-monospace,monospace);white-space:nowrap}
+#serial-mul-lab tr.sm-current{background:var(--accent);color:var(--accent-foreground)}
+#serial-mul-lab #sm-ghosts{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#serial-mul-lab .sm-ghost{position:absolute;display:flex;align-items:center;justify-content:center;background:var(--background);color:var(--foreground);font-family:var(--font-mono,ui-monospace,monospace);border-bottom:2px solid var(--viz-series-1);z-index:2}
+#serial-mul-lab [hidden]{display:none!important}
+@media(max-width:600px){#serial-mul-lab .sm-chain{grid-template-columns:45px minmax(0,1fr);gap:calc(var(--font-size-base)*.6)}#serial-mul-lab .sm-a{grid-column:2}#serial-mul-lab .sm-q{grid-column:2}#serial-mul-lab .sm-bridge{grid-column:2;flex-direction:row;justify-content:center;padding-top:0}#serial-mul-lab .sm-reghead{min-height:calc(var(--font-size-base)*2)}#serial-mul-lab .sm-scratch{grid-template-columns:1fr}#serial-mul-lab .sm-scratch>div{flex-direction:row;flex-wrap:wrap;justify-content:space-between}#serial-mul-lab .sm-title{padding-right:0}#serial-mul-lab .sm-scene{padding:calc(var(--font-size-base)*.5) 0}}
+@media(prefers-reduced-motion:reduce){#serial-mul-lab .sm-ghost{display:none}}
+
+html>body{padding:0}.lesson{max-width:1024px;margin:0 auto;padding:24px}
+.help{margin-top:calc(var(--font-size-base)*1.2);padding-top:calc(var(--font-size-base)*.7);border-top:1px solid var(--border)}
+.help summary{padding:calc(var(--font-size-base)*.5) 0;min-height:44px}
+.help-content{display:flex;flex-direction:column;gap:calc(var(--font-size-base)*.75);margin-top:calc(var(--font-size-base)*.5)}
+.help p{margin:0}.help ol{margin:0;padding-left:calc(var(--font-size-base)*1.5)}.help li{margin-bottom:calc(var(--font-size-base)*.5)}
+strong{font-weight:500}
+@media(max-width:600px){.lesson{padding:12px}#serial-mul-lab .sm-title{padding-right:0}#serial-mul-lab{--sm-gap:calc(var(--font-size-base)*.6)}}
+</style>
+
+</head>
+<body>
+<main class="lesson">
+<noscript>请启用 JavaScript，并用浏览器打开本页，以运行交互动画。</noscript>
+<div id="serial-mul-lab">
+  <div class="sm-title"><h2>串行乘法 · 0x26 × 0x37</h2><span class="text-small text-muted">任意 8 位无符号整数 · 0～255</span></div>
+  <form id="sm-input-form" novalidate>
+    <div class="viz-controls">
+      <label class="form-label" for="sm-x-input">被乘数 X<input class="form-control" id="sm-x-input" type="text" value="0x26" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="sm-input-help sm-input-error"></label>
+      <label class="form-label" for="sm-y-input">乘数 Y<input class="form-control" id="sm-y-input" type="text" value="0x37" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="sm-input-help sm-input-error"></label>
+    </div>
+    <div id="sm-input-help" class="text-small text-muted">十进制 38；十六进制 0x26；二进制 0b00100110。两数可用不同进制。</div>
+    <div class="viz-controls"><button class="btn btn-primary" type="submit">生成动画</button><span id="sm-input-status" class="text-small" aria-live="polite">当前算例：0x26 × 0x37</span></div>
+    <div id="sm-input-error" class="text-destructive" role="alert" hidden></div>
+  </form>
+  <div class="viz-controls">
+    <label class="form-label">快速算例<select class="form-select" id="sm-example"><option value="38,55">0x26 × 0x37 · 实验表格</option><option value="171,213">0xAB × 0xD5 · 观察进位</option><option value="255,255">0xFF × 0xFF · 最大输入</option><option value="0,55">0 × 55 · 零乘数值</option><option value="custom" disabled>自定义算例</option></select></label>
+    <label class="form-label">演示层次<select class="form-select" id="sm-mode"><option value="principle">先看原理：A、B、Q</option><option value="hardware">再看实验：DRA、DRB、REG</option></select></label>
+  </div>
+  <div class="sm-fixed"><span id="sm-fixed-x">固定 B（被乘数）= 0x26 = 00100110₂ = 38₁₀</span><span id="sm-fixed-y">初始 Y（乘数）= 0x37 = 00110111₂ = 55₁₀</span></div>
+  <div class="sm-stagebar"><span class="viz-badge" id="sm-round">准备</span><span id="sm-phase">装入初值</span><span class="text-small" id="sm-left">剩余 8 轮</span></div>
+  <ol class="sm-steps" aria-label="每轮操作"><li data-step="judge">看 Q₀</li><li data-step="add">加 / 不加</li><li data-step="shift">联合右移</li><li data-step="count">计数减 1</li></ol>
+  <div class="sm-scene" id="sm-scene" role="group" aria-label="寄存器数据通路">
+    <div class="sm-chain">
+      <div class="sm-reg sm-carry" data-reg="cf"><div class="sm-reghead"><span>CF</span></div><div class="sm-bits" id="sm-cf"></div><div class="text-small text-muted sm-caption">进位</div></div>
+      <div class="sm-reg sm-a" data-reg="a"><div class="sm-reghead"><span id="sm-a-label">A · 部分积</span><span class="text-small tabular-nums" id="sm-a-dec"></span></div><div class="sm-bits" id="sm-a"></div><div class="sm-bitlabels" aria-hidden="true"><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span><span>0</span></div></div>
+      <div class="sm-bridge"><span aria-hidden="true">→</span><span class="text-small" id="sm-bridge-label">A₀ → Q₇</span></div>
+      <div class="sm-reg sm-q" data-reg="q"><div class="sm-reghead"><span id="sm-q-label">Q · 乘数 / 结果低位</span><span class="text-small tabular-nums" id="sm-q-dec"></span></div><div class="sm-bits" id="sm-q"></div><div class="sm-bitlabels" aria-hidden="true"><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span><span>Q₀</span></div></div>
+    </div>
+    <div class="sm-legend text-small"><span><i class="sm-swatch sm-blue"></i>部分积 A</span><span><i class="sm-swatch sm-orange"></i>乘数 / 低位 Q</span><span id="sm-flow">CF → A₇；A₀ → Q₇；Q₀ 移出</span></div>
+    <div class="sm-calc" id="sm-calc" aria-label="本轮加法"><span id="sm-calc-label">固定被乘数 B</span><code id="sm-calc-value">00100110₂ = 0x26 = 38₁₀</code></div>
+    <div id="sm-hardware" hidden>
+      <div class="sm-clockline"><span class="viz-badge" id="sm-clock-b">DRB_CLK</span><span>先 ↑</span><span aria-hidden="true">→</span><span class="viz-badge" id="sm-clock-a">DRA_CLK</span><span>后 ↑</span><span class="text-small" id="sm-mapping">DRA=A，DRB=Q</span></div>
+      <div class="sm-scratch"><div><span class="text-small text-muted">REG_0 · 被乘数 X</span><code id="sm-r0"></code></div><div><span class="text-small text-muted">REG_1 · 备份部分积</span><code id="sm-r1"></code></div><div><span class="text-small text-muted">REG_2 · 备份乘数</span><code id="sm-r2"></code></div></div>
+    </div>
+    <div id="sm-ghosts" aria-hidden="true"></div>
+  </div>
+  <div class="sm-detail" id="sm-detail" aria-live="polite">A 清零，B 装入 0x26，Q 装入 0x37；计数器设为 8。</div>
+  <div class="viz-controls sm-playback">
+    <button class="btn" id="sm-reset" type="button">重来</button><button class="btn" id="sm-prev" type="button">上一步</button><button class="btn btn-primary" id="sm-next" type="button">下一步</button><button class="btn" id="sm-play" type="button">自动播放</button>
+    <label class="form-label">节奏<select class="form-select" id="sm-speed"><option value="2400">慢速</option><option value="1500" selected>正常</option><option value="850">快速</option></select></label>
+  </div>
+  <label class="form-label sm-timeline-label" for="sm-timeline">过程进度 <span id="sm-position" class="text-small tabular-nums"></span></label><input class="form-range" id="sm-timeline" type="range" min="0" value="0" max="33" aria-label="定位演示步骤">
+  <div class="sm-final" id="sm-final" hidden><span>乘积 = 高 8 位 A 拼接低 8 位 Q</span><code id="sm-product"></code></div>
+  <details id="sm-table"><summary>对照实验表：8 轮结果</summary><div class="table-responsive"><table class="table table-sm"><thead><tr><th>轮</th><th>本轮 Q₀</th><th>加法后的 CF | A</th><th>右移后 A</th><th>右移后 Q</th></tr></thead><tbody id="sm-rows"></tbody></table></div></details>
+</div>
+
+<details class="help"><summary>怎么使用 / 原理说明</summary><div class="help-content">
+<p>支持任意两个 0～255 的无符号整数。没有前缀按十进制读；十六进制必须带 0x，二进制必须带 0b。例如 <code>38</code>、<code>0x26</code>、<code>0b00100110</code> 都表示同一个数。输入完点击“生成动画”，也可以按回车；修改输入后，旧动画会暂停，等待重新生成。</p>
+<ol><li>固定被乘数 B=X，部分积 A=0，乘数 Q=Y，计数器=8。</li><li>每轮检查 Q 最低位 Q₀；为 1 时令 A+B→A，保存进位 CF；为 0 时不加，本轮 CF=0。</li><li>把 CF、A、Q 看作临时相接的 17 位数据，联合右移：CF→A₇、旧 A₀→Q₇、旧 Q₀ 移出。</li><li>计数器减一。总共 8 轮后，A 为乘积高 8 位，Q 为低 8 位；乘积=A×256+Q。Q 中途混合着未处理的乘数位和已经形成的乘积位，不能一直当原乘数读。</li></ol>
+<p>实验模式中，REG_0 固定保存 X，REG_1 备份部分积，REG_2 备份 Q。DRA 装 1 后与 DRB 按位与，只判断最低位；加法前 DRA 恢复 A、DRB 借来放 X，加法后 DRB 必须取回 Q。移位必须先给 <strong>DRB_CLK↑</strong>，再给 <strong>DRA_CLK↑</strong>，DRB 才能接住尚未移位的旧 DRA₀。</p>
+<p>快速算例：<code>0x26×0x37=0x082A（2090）</code>；<code>0xFF×0xFF=0xFE01（65025）</code>。选择最大输入可观察进位，输入 0 可观察零值运算。动画仍按完整 8 轮执行。</p>
+<p class="text-small text-muted">本页对应 8 位无符号数 / 绝对值的串行乘法实验。暂不处理负数、补码乘法或超过 255 的输入。CF 是逻辑加法进位；实验模式解释数据传送，不推断所有开关电平和 ALU 物理引脚极性。支持手机竖屏；若表格列过多，可在表格内横向滑动。</p>
+</div></details>
+</main>
+<script>/* 8-bit unsigned shift-and-add multiplication; usable in browsers and Node.js. */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.SerialMultiply = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  function requireByte(value) {
+    if (!Number.isInteger(value) || value < 0 || value > 255) {
+      throw new RangeError('请输入 0～255 的整数（十六进制 0x00～0xFF）。');
+    }
+    return value;
+  }
+
+  function parseOperand(text) {
+    const value = String(text).trim();
+    if (!value) throw new TypeError('不能为空。');
+    if (!/^(?:[0-9]+|0x[0-9a-f]+|0b[01]+)$/i.test(value)) {
+      throw new TypeError('格式不正确；请用十进制、0x 开头的十六进制或 0b 开头的二进制。');
+    }
+    return requireByte(Number(value));
+  }
+
+  function multiply(x, y) {
+    requireByte(x); requireByte(y);
+    let A = 0, Q = y;
+    const rounds = [];
+    for (let round = 1; round <= 8; round++) {
+      const oldA = A, oldQ = Q, q0 = Q & 1;
+      const total = A + (q0 ? x : 0);
+      const C = total > 255 ? 1 : 0, S = total & 255;
+      A = (C << 7) | (S >> 1);
+      Q = ((S & 1) << 7) | (Q >> 1);
+      rounds.push({ round, oldA, oldQ, q0, total, C, S, nextA: A, nextQ: Q });
+    }
+    return { x, y, high: A, low: Q, product: A * 256 + Q, rounds };
+  }
+
+  return Object.freeze({ parseOperand, multiply });
+});
+</script>
+<script>
+(() => {
+  const root=document.getElementById('serial-mul-lab');
+  const $=id=>root.querySelector('#sm-'+id);
+  const bin=v=>Number(v).toString(2).padStart(8,'0');
+  const grouped=v=>bin(v).slice(0,4)+' '+bin(v).slice(4);
+  const hex=(v,width=2)=>'0x'+Number(v).toString(16).toUpperCase().padStart(width,'0');
+  let x=38,y=55,mode='principle',index=0,frames=[],rounds=[],timer=null,dirty=false;
+  const ui={example:$('example'),mode:$('mode'),next:$('next'),prev:$('prev'),play:$('play'),reset:$('reset'),timeline:$('timeline'),speed:$('speed'),form:$('input-form'),x:$('x-input'),y:$('y-input')};
+  function model(){
+    let A=0,Q=y,r1=0,r2=y;
+    const list=[];rounds=[];
+    let current={A,Q,CF:0,dra:0,drb:y,r0:x,r1,r2,round:0,left:8,phase:'装入初值',step:'',kind:'init',detail:`A 清零，B 装入 ${hex(x)}（${x}₁₀），Q 装入 ${hex(y)}（${y}₁₀）；计数器设为 8。`,calcLabel:'固定被乘数 B',calc:`${grouped(x)}₂ = ${hex(x)} = ${x}₁₀`,mapping:'DRA=A，DRB=Q'};
+    const push=patch=>{current={...current,...patch};list.push({...current});};
+    push({});
+    for(const state of SerialMultiply.multiply(x,y).rounds){
+      const {round:r,oldA,oldQ,q0,total,C,S,nextA,nextQ}=state;
+      const addText=q0?`${oldA} + ${x} = ${total}；CF=${C}，A=${grouped(S)}。`:`Q₀=0：这一轮不加，A 保持 ${oldA}，本轮 CF 取 0。`;
+      const calc=q0?`${grouped(oldA)} + ${grouped(x)} = ${C} | ${grouped(S)}`:`${grouped(oldA)} + 0000 0000 = 0 | ${grouped(oldA)}`;
+      const base={round:r,left:9-r,oldA,oldQ,q0,S,C,nextA,nextQ};
+      if(mode==='principle'){
+        push({...base,phase:'判断乘数最低位 Q₀（教材 Qn）',step:'judge',kind:'judge',detail:`正在检查原乘数的第 ${r-1} 位：Q₀=${q0}，${q0?'这一轮要把 B 加到 A。':'这一轮跳过加法。'}`,calcLabel:'本轮判断',calc:`${grouped(Q)} AND 0000 0001 = 0000 000${q0}`});
+        push({A:S,CF:C,phase:q0?'累加 A + B':'跳过加法',step:'add',kind:'add',detail:addText,calcLabel:q0?'8 位加法 + 1 位进位':'本轮不加',calc});
+        push({A:nextA,Q:nextQ,CF:0,phase:'CF、A、Q 联合右移一位',step:'shift',kind:'shift',detail:`CF=${C} 进入 A₇；旧 A₀=${S&1} 进入 Q₇；旧 Q₀=${q0} 移出。`,calcLabel:'移位前 → 移位后',calc:`${C}|${bin(S)}|${bin(oldQ)} → 0|${bin(nextA)}|${bin(nextQ)}`});
+        push({left:8-r,phase:'计数器减 1',step:'count',kind:'count',detail:`已完成第 ${r} 轮，还剩 ${8-r} 轮。`,calcLabel:'这一轮右移后的 A | Q',calc:`${grouped(nextA)} | ${grouped(nextQ)}`});
+      }else{
+        r1=A;r2=Q;
+        push({...base,r1,r2,phase:'先保存 A、Q',step:'judge',kind:'backup',detail:'REG_1 备份 DRA 的部分积，REG_2 备份 DRB 的乘数。',calcLabel:'备份数据',calc:`REG_1 ← ${grouped(A)}；REG_2 ← ${grouped(Q)}`,mapping:'DRA=A，DRB=Q'});
+        push({dra:1,phase:'DRA 放入掩码 1',step:'judge',kind:'mask',detail:'DRA 临时装入 00000001，与 DRB 做按位与，只检查乘数最低位。',calcLabel:'Q AND 1（只判断，不覆盖乘数）',calc:`${grouped(Q)} AND 0000 0001 = 0000 000${q0}`,mapping:'DRA=掩码 1，DRB=Q'});
+        if(q0){
+          push({dra:oldA,drb:x,phase:'恢复部分积，借用 DRB 放 X',step:'add',kind:'operands',detail:'DRA 从 REG_1 恢复 A；DRB 从 REG_0 取被乘数 X，原 Q 已保存在 REG_2。',calcLabel:'准备加法',calc:`DRA=${grouped(oldA)}；DRB=${grouped(x)}`,mapping:'DRA=A，DRB=X'});
+          push({dra:S,A:S,CF:C,phase:'ALU 做加法，结果装回 DRA',step:'add',kind:'add',detail:addText,calcLabel:'74LS181：A + X',calc,mapping:'DRA=新部分积，DRB=X'});
+          push({drb:oldQ,phase:'把乘数恢复到 DRB',step:'add',kind:'restore',detail:'DRB 从 REG_2 取回 Q；保留本轮加法进位，准备联合右移。',calcLabel:'恢复移位通路',calc:`DRA=${grouped(S)}；DRB=${grouped(oldQ)}；CF=${C}`,mapping:'DRA=A，DRB=Q'});
+        }else{
+          push({dra:oldA,drb:oldQ,A:oldA,CF:0,phase:'恢复部分积，跳过加法',step:'add',kind:'restore',detail:'DRA 从 REG_1 恢复 A，DRB 保留 Q；送入 DRA 最高位的进位应为 0。',calcLabel:'本轮不加',calc:`A=${grouped(oldA)}；Q=${grouped(oldQ)}；CF=0`,mapping:'DRA=A，DRB=Q'});
+        }
+        push({drb:nextQ,phase:'① 先给 DRB_CLK 上升沿',step:'shift',kind:'shiftB',detail:`DRB 先右移：接住尚未移位的 DRA 最低位 ${S&1}，旧 Q₀=${q0} 移出。`,calcLabel:'DRB 已移位，DRA 仍保持旧值',calc:`DRB：${grouped(oldQ)} → ${grouped(nextQ)}；DRA₀=${S&1}`,mapping:'DRA 尚未移位；DRB 已右移'});
+        push({dra:nextA,A:nextA,Q:nextQ,CF:0,phase:'② 再给 DRA_CLK 上升沿',step:'shift',kind:'shiftA',detail:`DRA 再右移：把本轮进位 ${C} 接到最高位，联合右移完成。`,calcLabel:'DRA 已移位',calc:`DRA：${grouped(S)} → ${grouped(nextA)}；CF=${C} → DRA₇`,mapping:'DRA=A，DRB=Q'});
+        push({left:8-r,phase:'这一轮完成，计数器减 1',step:'count',kind:'count',detail:`已完成 ${r} 轮，剩余 ${8-r} 轮；下一轮重新备份、检查 Q₀。`,calcLabel:'这一轮右移后的 DRA | DRB',calc:`${grouped(nextA)} | ${grouped(nextQ)}`,mapping:'DRA=A，DRB=Q'});
+      }
+      rounds.push({round:r,q0,C,S,A:nextA,Q:nextQ});
+      A=nextA;Q=nextQ;
+    }
+    push({phase:'8 轮完成，读取 16 位乘积',step:'',kind:'done',left:0,done:true,detail:`A 和 Q 拼起来：${grouped(A)} ${grouped(Q)}₂ = ${hex(x*y,4)} = ${x*y}₁₀。`,calcLabel:'结果校验（下式为十进制）',calc:`${A} × 256 + ${Q} = ${x*y}`,mapping:'DRA=高 8 位，DRB=低 8 位'});
+    return list;
+  }
+  function fillBank(id,value,focused){
+    const host=$(id);host.replaceChildren();
+    const bits=id==='cf'?[String(value)]:bin(value).split('');
+    bits.forEach((bit,i)=>{const e=document.createElement('span');e.className='sm-bit'+(focused.includes(i)?' focus':'');e.textContent=bit;e.dataset.bit=id==='cf'?'0':String(7-i);e.setAttribute('aria-label',`${id.toUpperCase()}${id==='cf'?'':7-i}：${bit}`);host.append(e);});
+  }
+  function bankBoxes(){
+    const result={};['cf','a','q'].forEach(id=>{result[id]=[...$(id).children].map(e=>({rect:e.getBoundingClientRect(),text:e.textContent}));});return result;
+  }
+  function fly(previous,next){
+    const layer=$('ghosts');layer.replaceChildren();
+    if(!previous||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const after=bankBoxes(),base=$('scene').getBoundingClientRect(),moves=[];
+    if(next.kind==='shift'||next.kind==='shiftA'){
+      moves.push([previous.cf[0],after.a[0],'a']);
+      for(let i=0;i<7;i++)moves.push([previous.a[i],after.a[i+1],'a']);
+    }
+    if(next.kind==='shift'||next.kind==='shiftB'){
+      moves.push([previous.a[7],after.q[0],'a']);
+      for(let i=0;i<7;i++)moves.push([previous.q[i],after.q[i+1],'q']);
+      moves.push([previous.q[7],null,'q']);
+    }
+    for(const [source,dest,bank] of moves){
+      const b=source.rect,g=document.createElement('span');g.className='sm-ghost';g.textContent=source.text;
+      Object.assign(g.style,{left:(b.left-base.left)+'px',top:(b.top-base.top)+'px',width:b.width+'px',height:b.height+'px',borderBottomColor:bank==='q'?'var(--viz-series-2)':'var(--viz-series-1)'});layer.append(g);
+      const dx=dest?dest.rect.left-b.left:b.width+15,dy=dest?dest.rect.top-b.top:0;
+      const animation=g.animate([{transform:'translate(0,0)',opacity:1},{transform:`translate(${dx}px,${dy}px)`,opacity:dest?1:0}],{duration:650,easing:'ease-in-out',fill:'forwards'});
+      animation.onfinish=()=>g.remove();
+    }
+  }
+  function render(animate=false){
+    const f=frames[index],boxes=animate?bankBoxes():null,hardware=mode==='hardware';
+    root.querySelector('h2').textContent=`串行乘法 · ${hex(x)} × ${hex(y)}`;
+    $('fixed-x').textContent=`固定 B（被乘数）= ${hex(x)} = ${bin(x)}₂ = ${x}₁₀`;
+    $('fixed-y').textContent=`初始 Y（乘数）= ${hex(y)} = ${bin(y)}₂ = ${y}₁₀`;
+    $('hardware').hidden=!hardware;
+    $('a-label').textContent=hardware?'DRA · 此刻的实际内容':'A · 部分积';
+    $('q-label').textContent=hardware?'DRB · 此刻的实际内容':'Q · 乘数 / 结果低位';
+    const av=hardware?f.dra:f.A,qv=hardware?f.drb:f.Q;
+    const af=f.kind==='shiftB'?[7]:f.kind==='shiftA'?[0]:f.kind==='shift'?[0,7]:[];
+    const qf=['judge','mask'].includes(f.kind)?[7]:['shiftB','shift'].includes(f.kind)?[0]:[];
+    fillBank('a',av,af);fillBank('q',qv,qf);fillBank('cf',f.CF,f.CF?[0]:[]);
+    $('a-dec').textContent=`${hex(av)} / ${av}₁₀`;$('q-dec').textContent=`${hex(qv)} / ${qv}₁₀`;
+    $('round').textContent=f.done?'完成':f.round?`第 ${f.round} / 8 轮`:'准备';$('phase').textContent=f.phase;$('left').textContent=`剩余 ${f.left} 轮`;
+    root.querySelectorAll('[data-step]').forEach(e=>e.classList.toggle('active',e.dataset.step===f.step));
+    $('detail').textContent=f.detail;$('calc-label').textContent=f.calcLabel;$('calc-value').textContent=f.calc;
+    $('r0').textContent=grouped(f.r0)+' / '+hex(f.r0);$('r1').textContent=grouped(f.r1)+' / '+hex(f.r1);$('r2').textContent=grouped(f.r2)+' / '+hex(f.r2);$('mapping').textContent=f.mapping;
+    $('clock-b').classList.toggle('pulse',f.kind==='shiftB');$('clock-a').classList.toggle('pulse',f.kind==='shiftA');
+    $('flow').textContent=hardware?'右移阶段：ALU_C → DRA₇；旧 DRA₀ → DRB₇':'CF → A₇；A₀ → Q₇；Q₀ 移出';
+    $('bridge-label').textContent=hardware?'旧 DRA₀ → DRB₇':'A₀ → Q₇';
+    ui.prev.disabled=dirty||index===0;ui.next.disabled=dirty||index===frames.length-1;ui.play.disabled=dirty;ui.reset.disabled=dirty;ui.timeline.disabled=dirty;ui.timeline.max=frames.length-1;ui.timeline.value=index;
+    $('position').textContent=`${index} / ${frames.length-1}`;
+    $('final').hidden=!f.done;$('product').textContent=`${grouped(f.A)} ${grouped(f.Q)}₂ = ${hex(x*y,4)} = ${x*y}₁₀`;
+    root.querySelectorAll('#sm-rows tr').forEach((row,i)=>row.classList.toggle('sm-current',i+1===f.round));
+    if(animate)fly(boxes,f);else $('ghosts').replaceChildren();
+    if(f.done)stop();
+  }
+  function stop(){if(timer!==null)clearInterval(timer);timer=null;ui.play.textContent='自动播放';ui.play.setAttribute('aria-pressed','false');}
+  function move(to,animate=true){index=Math.max(0,Math.min(frames.length-1,to));render(animate);}
+  function build(){
+    frames=model();$('rows').innerHTML=rounds.map(r=>`<tr><td>${r.round}</td><td>${r.q0}</td><td>${r.C} | ${grouped(r.S)}</td><td>${grouped(r.A)}</td><td>${grouped(r.Q)}</td></tr>`).join('');
+    index=Math.min(index,frames.length-1);render();
+  }
+  ui.next.addEventListener('click',()=>{stop();move(index+1);});ui.prev.addEventListener('click',()=>{stop();move(index-1,false);});
+  ui.reset.addEventListener('click',()=>{stop();move(0,false);});
+  ui.play.addEventListener('click',()=>{if(timer!==null){stop();return;}if(index===frames.length-1)move(0,false);ui.play.textContent='暂停';ui.play.setAttribute('aria-pressed','true');timer=setInterval(()=>move(index+1),Number(ui.speed.value));});
+  ui.speed.addEventListener('change',()=>{if(timer!==null){stop();ui.play.click();}});
+  ui.timeline.addEventListener('input',()=>{stop();move(Number(ui.timeline.value),false);});
+  function syncInputs(){
+    ui.x.value=hex(x);ui.y.value=hex(y);dirty=false;
+    ui.example.value=['38,55','171,213','255,255','0,55'].includes(`${x},${y}`)?`${x},${y}`:'custom';
+    $('input-status').textContent=`当前算例：${hex(x)} × ${hex(y)}（${x}₁₀ × ${y}₁₀）`;
+    $('input-error').hidden=true;$('input-error').textContent='';
+    [ui.x,ui.y].forEach(e=>e.removeAttribute('aria-invalid'));
+  }
+  function applyInputs(){
+    stop();const errors=[];let parsedX,parsedY;
+    for(const [input,label,key] of [[ui.x,'被乘数 X','x'],[ui.y,'乘数 Y','y']]){
+      try{const value=SerialMultiply.parseOperand(input.value);if(key==='x')parsedX=value;else parsedY=value;input.removeAttribute('aria-invalid');}
+      catch(error){errors.push(`${label}：${error.message}`);input.setAttribute('aria-invalid','true');}
+    }
+    if(errors.length){$('input-error').textContent=errors.join('；');$('input-error').hidden=false;dirty=true;render();return false;}
+    x=parsedX;y=parsedY;index=0;syncInputs();build();return true;
+  }
+  ui.form.addEventListener('submit',e=>{e.preventDefault();applyInputs();});
+  [ui.x,ui.y].forEach(e=>e.addEventListener('input',()=>{stop();dirty=true;$('input-status').textContent='输入已修改，点击“生成动画”应用。';$('input-error').hidden=true;[ui.x,ui.y].forEach(input=>input.removeAttribute('aria-invalid'));render();}));
+  ui.example.addEventListener('change',()=>{if(ui.example.value==='custom')return;stop();[x,y]=ui.example.value.split(',').map(Number);index=0;syncInputs();build();});
+  ui.mode.addEventListener('change',()=>{stop();mode=ui.mode.value;index=0;build();});
+  syncInputs();build();
+})();
+</script>
+</body>
+</html>

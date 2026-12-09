@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="可交互的8位串行乘法动画，支持任意0至255输入、二进制/十六进制、DRA与DRB实验模式。">
+<title>串行乘法动画 · 任意 8 位数</title>
+<link rel="stylesheet" href="./styles.css">
+<script src="./core.js" defer></script>
+<script src="./app.js" defer></script>
+</head>
+<body>
+<main class="lesson">
+<noscript>请启用 JavaScript，并用浏览器打开本页，以运行交互动画。</noscript>
+<div id="serial-mul-lab">
+  <div class="sm-title"><h2>串行乘法 · 0x26 × 0x37</h2><span class="text-small text-muted">任意 8 位无符号整数 · 0～255</span></div>
+  <form id="sm-input-form" novalidate>
+    <div class="viz-controls">
+      <label class="form-label" for="sm-x-input">被乘数 X<input class="form-control" id="sm-x-input" type="text" value="0x26" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="sm-input-help sm-input-error"></label>
+      <label class="form-label" for="sm-y-input">乘数 Y<input class="form-control" id="sm-y-input" type="text" value="0x37" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="sm-input-help sm-input-error"></label>
+    </div>
+    <div id="sm-input-help" class="text-small text-muted">十进制 38；十六进制 0x26；二进制 0b00100110。两数可用不同进制。</div>
+    <div class="viz-controls"><button class="btn btn-primary" type="submit">生成动画</button><span id="sm-input-status" class="text-small" aria-live="polite">当前算例：0x26 × 0x37</span></div>
+    <div id="sm-input-error" class="text-destructive" role="alert" hidden></div>
+  </form>
+  <div class="viz-controls">
+    <label class="form-label">快速算例<select class="form-select" id="sm-example"><option value="38,55">0x26 × 0x37 · 实验表格</option><option value="171,213">0xAB × 0xD5 · 观察进位</option><option value="255,255">0xFF × 0xFF · 最大输入</option><option value="0,55">0 × 55 · 零乘数值</option><option value="custom" disabled>自定义算例</option></select></label>
+    <label class="form-label">演示层次<select class="form-select" id="sm-mode"><option value="principle">先看原理：A、B、Q</option><option value="hardware">再看实验：DRA、DRB、REG</option></select></label>
+  </div>
+  <div class="sm-fixed"><span id="sm-fixed-x">固定 B（被乘数）= 0x26 = 00100110₂ = 38₁₀</span><span id="sm-fixed-y">初始 Y（乘数）= 0x37 = 00110111₂ = 55₁₀</span></div>
+  <div class="sm-stagebar"><span class="viz-badge" id="sm-round">准备</span><span id="sm-phase">装入初值</span><span class="text-small" id="sm-left">剩余 8 轮</span></div>
+  <ol class="sm-steps" aria-label="每轮操作"><li data-step="judge">看 Q₀</li><li data-step="add">加 / 不加</li><li data-step="shift">联合右移</li><li data-step="count">计数减 1</li></ol>
+  <div class="sm-scene" id="sm-scene" role="group" aria-label="寄存器数据通路">
+    <div class="sm-chain">
+      <div class="sm-reg sm-carry" data-reg="cf"><div class="sm-reghead"><span>CF</span></div><div class="sm-bits" id="sm-cf"></div><div class="text-small text-muted sm-caption">进位</div></div>
+      <div class="sm-reg sm-a" data-reg="a"><div class="sm-reghead"><span id="sm-a-label">A · 部分积</span><span class="text-small tabular-nums" id="sm-a-dec"></span></div><div class="sm-bits" id="sm-a"></div><div class="sm-bitlabels" aria-hidden="true"><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span><span>0</span></div></div>
+      <div class="sm-bridge"><span aria-hidden="true">→</span><span class="text-small" id="sm-bridge-label">A₀ → Q₇</span></div>
+      <div class="sm-reg sm-q" data-reg="q"><div class="sm-reghead"><span id="sm-q-label">Q · 乘数 / 结果低位</span><span class="text-small tabular-nums" id="sm-q-dec"></span></div><div class="sm-bits" id="sm-q"></div><div class="sm-bitlabels" aria-hidden="true"><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span><span>Q₀</span></div></div>
+    </div>
+    <div class="sm-legend text-small"><span><i class="sm-swatch sm-blue"></i>部分积 A</span><span><i class="sm-swatch sm-orange"></i>乘数 / 低位 Q</span><span id="sm-flow">CF → A₇；A₀ → Q₇；Q₀ 移出</span></div>
+    <div class="sm-calc" id="sm-calc" aria-label="本轮加法"><span id="sm-calc-label">固定被乘数 B</span><code id="sm-calc-value">00100110₂ = 0x26 = 38₁₀</code></div>
+    <div id="sm-hardware" hidden>
+      <div class="sm-clockline"><span class="viz-badge" id="sm-clock-b">DRB_CLK</span><span>先 ↑</span><span aria-hidden="true">→</span><span class="viz-badge" id="sm-clock-a">DRA_CLK</span><span>后 ↑</span><span class="text-small" id="sm-mapping">DRA=A，DRB=Q</span></div>
+      <div class="sm-scratch"><div><span class="text-small text-muted">REG_0 · 被乘数 X</span><code id="sm-r0"></code></div><div><span class="text-small text-muted">REG_1 · 备份部分积</span><code id="sm-r1"></code></div><div><span class="text-small text-muted">REG_2 · 备份乘数</span><code id="sm-r2"></code></div></div>
+    </div>
+    <div id="sm-ghosts" aria-hidden="true"></div>
+  </div>
+  <div class="sm-detail" id="sm-detail" aria-live="polite">A 清零，B 装入 0x26，Q 装入 0x37；计数器设为 8。</div>
+  <div class="viz-controls sm-playback">
+    <button class="btn" id="sm-reset" type="button">重来</button><button class="btn" id="sm-prev" type="button">上一步</button><button class="btn btn-primary" id="sm-next" type="button">下一步</button><button class="btn" id="sm-play" type="button">自动播放</button>
+    <label class="form-label">节奏<select class="form-select" id="sm-speed"><option value="2400">慢速</option><option value="1500" selected>正常</option><option value="850">快速</option></select></label>
+  </div>
+  <label class="form-label sm-timeline-label" for="sm-timeline">过程进度 <span id="sm-position" class="text-small tabular-nums"></span></label><input class="form-range" id="sm-timeline" type="range" min="0" value="0" max="33" aria-label="定位演示步骤">
+  <div class="sm-final" id="sm-final" hidden><span>乘积 = 高 8 位 A 拼接低 8 位 Q</span><code id="sm-product"></code></div>
+  <details id="sm-table"><summary>对照实验表：8 轮结果</summary><div class="table-responsive"><table class="table table-sm"><thead><tr><th>轮</th><th>本轮 Q₀</th><th>加法后的 CF | A</th><th>右移后 A</th><th>右移后 Q</th></tr></thead><tbody id="sm-rows"></tbody></table></div></details>
+</div>
+
+<details class="help"><summary>怎么使用 / 原理说明</summary><div class="help-content">
+<p>支持任意两个 0～255 的无符号整数。没有前缀按十进制读；十六进制必须带 0x，二进制必须带 0b。例如 <code>38</code>、<code>0x26</code>、<code>0b00100110</code> 都表示同一个数。输入完点击“生成动画”，也可以按回车；修改输入后，旧动画会暂停，等待重新生成。</p>
+<ol><li>固定被乘数 B=X，部分积 A=0，乘数 Q=Y，计数器=8。</li><li>每轮检查 Q 最低位 Q₀；为 1 时令 A+B→A，保存进位 CF；为 0 时不加，本轮 CF=0。</li><li>把 CF、A、Q 看作临时相接的 17 位数据，联合右移：CF→A₇、旧 A₀→Q₇、旧 Q₀ 移出。</li><li>计数器减一。总共 8 轮后，A 为乘积高 8 位，Q 为低 8 位；乘积=A×256+Q。Q 中途混合着未处理的乘数位和已经形成的乘积位，不能一直当原乘数读。</li></ol>
+<p>实验模式中，REG_0 固定保存 X，REG_1 备份部分积，REG_2 备份 Q。DRA 装 1 后与 DRB 按位与，只判断最低位；加法前 DRA 恢复 A、DRB 借来放 X，加法后 DRB 必须取回 Q。移位必须先给 <strong>DRB_CLK↑</strong>，再给 <strong>DRA_CLK↑</strong>，DRB 才能接住尚未移位的旧 DRA₀。</p>
+<p>快速算例：<code>0x26×0x37=0x082A（2090）</code>；<code>0xFF×0xFF=0xFE01（65025）</code>。选择最大输入可观察进位，输入 0 可观察零值运算。动画仍按完整 8 轮执行。</p>
+<p class="text-small text-muted">本页对应 8 位无符号数 / 绝对值的串行乘法实验。暂不处理负数、补码乘法或超过 255 的输入。CF 是逻辑加法进位；实验模式解释数据传送，不推断所有开关电平和 ALU 物理引脚极性。支持手机竖屏；若表格列过多，可在表格内横向滑动。</p>
+</div></details>
+</main>
+</body>
+</html>
